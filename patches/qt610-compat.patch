@@ -1,0 +1,224 @@
+diff --git a/components/controls/StyledSpinBox.qml b/components/controls/StyledSpinBox.qml
+index 35a7b7c0..790cd90a 100644
+--- a/components/controls/StyledSpinBox.qml
++++ b/components/controls/StyledSpinBox.qml
+@@ -4,33 +4,49 @@ import Caelestia.Config
+ import qs.components
+ import qs.services
+ 
+-DoubleSpinBox {
++// Kali/Qt 6.10 : DoubleSpinBox n'existe qu'à partir de Qt 6.11.
++// SpinBox entier + facteur d'échelle ; l'API réelle passe par real*.
++SpinBox {
+     id: root
+ 
+     property int repeatRate: 400
+     property int repeatDecay: 50
+     property int cLayer: 1
+ 
++    property real realFrom: 0
++    property real realTo: 99
++    property real realStepSize: 1
++    property real realValue: 0
++    readonly property int decimals: realStepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(realStepSize))) : 0
++    readonly property real factor: Math.pow(10, decimals)
++
++    signal realValueModified(real newValue)
++
+     function increase(): void {
+-        let newValue = Math.min(to, value + stepSize);
+-        // Round to avoid floating point precision errors
+-        const decimals = stepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(stepSize))) : 0;
+-        newValue = Math.round(newValue * Math.pow(10, decimals)) / Math.pow(10, decimals);
+-        value = newValue;
++        value = Math.min(to, value + stepSize);
+         valueModified();
+     }
+ 
+     function decrease(): void {
+-        let newValue = Math.max(from, value - stepSize);
+-        // Round to avoid floating point precision errors
+-        const decimals = stepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(stepSize))) : 0;
+-        newValue = Math.round(newValue * Math.pow(10, decimals)) / Math.pow(10, decimals);
+-        value = newValue;
++        value = Math.max(from, value - stepSize);
+         valueModified();
+     }
+ 
++    from: Math.round(realFrom * factor)
++    to: Math.round(realTo * factor)
++    stepSize: Math.max(1, Math.round(realStepSize * factor))
++    value: Math.round(realValue * factor)
++    onValueModified: realValueModified(value / factor)
++
++    textFromValue: (v, locale) => Number(v / factor).toLocaleString(locale, "f", decimals)
++    valueFromText: (text, locale) => Math.round(Number.fromLocaleString(locale, text) * factor)
++    validator: DoubleValidator {
++        bottom: Math.min(root.realFrom, root.realTo)
++        top: Math.max(root.realFrom, root.realTo)
++        decimals: root.decimals
++    }
++
+     editable: true
+-    decimals: stepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(stepSize))) : 0
+     spacing: Tokens.spacing.small
+ 
+     implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
+diff --git a/modules/lock/center/InputField.qml b/modules/lock/center/InputField.qml
+index ce27e996..b90bd9dc 100644
+--- a/modules/lock/center/InputField.qml
++++ b/modules/lock/center/InputField.qml
+@@ -121,7 +121,7 @@ Item {
+     }
+ 
+     component CharItem: Item {
+-        id: char
++        id: charItem
+ 
+         required property int index
+         property real nonAnimWidthScale: 1
+@@ -140,28 +140,28 @@ Item {
+ 
+             ParallelAnimation {
+                 Anim {
+-                    target: char
++                    target: charItem
+                     property: "opacity"
+                     from: 0
+                     to: 1
+                     type: Anim.DefaultEffects
+                 }
+                 Anim {
+-                    target: char
++                    target: charItem
+                     property: "scale"
+                     from: 0
+                     to: 1
+                     type: Anim.FastSpatial
+                 }
+                 Anim {
+-                    target: char
++                    target: charItem
+                     property: "implicitWidth"
+                     from: charList.implicitHeight
+                     to: charList.implicitHeight * 1.3
+                     type: Anim.DefaultEffects
+                 }
+                 PropertyAction {
+-                    target: char
++                    target: charItem
+                     property: "nonAnimWidthScale"
+                     value: 1.5
+                 }
+@@ -182,13 +182,13 @@ Item {
+                     type: Anim.FastSpatial
+                 }
+                 Anim {
+-                    target: char
++                    target: charItem
+                     property: "implicitWidth"
+                     to: charList.implicitHeight
+                     type: Anim.DefaultEffects
+                 }
+                 PropertyAction {
+-                    target: char
++                    target: charItem
+                     property: "nonAnimWidthScale"
+                     value: 1
+                 }
+@@ -199,25 +199,25 @@ Item {
+             id: removeAnim
+ 
+             PropertyAction {
+-                target: char
++                target: charItem
+                 property: "ListView.delayRemove"
+                 value: true
+             }
+             ParallelAnimation {
+                 Anim {
+                     type: Anim.DefaultEffects
+-                    target: char
++                    target: charItem
+                     property: "opacity"
+                     to: 0
+                 }
+                 Anim {
+-                    target: char
++                    target: charItem
+                     property: "scale"
+                     to: 0.5
+                 }
+             }
+             PropertyAction {
+-                target: char
++                target: charItem
+                 property: "ListView.delayRemove"
+                 value: false
+             }
+@@ -228,7 +228,7 @@ Item {
+ 
+             anchors.centerIn: parent
+             implicitSize: charList.implicitHeight * 1.5
+-            shape: root.shapeQueue[char.index % root.shapeQueue.length] ?? MaterialShape.Circle
++            shape: root.shapeQueue[charItem.index % root.shapeQueue.length] ?? MaterialShape.Circle
+             color: Colours.palette.m3onSurface
+ 
+             opacity: root.showPassword ? 0 : 1
+@@ -253,7 +253,7 @@ Item {
+             asynchronous: true
+ 
+             sourceComponent: StyledText {
+-                text: root.buffer[char.index]
++                text: root.buffer[charItem.index]
+             }
+ 
+             Behavior on opacity {
+diff --git a/modules/nexus/common/DialogRowButton.qml b/modules/nexus/common/DialogRowButton.qml
+index 5b6fab9e..a1bfe58b 100644
+--- a/modules/nexus/common/DialogRowButton.qml
++++ b/modules/nexus/common/DialogRowButton.qml
+@@ -120,8 +120,6 @@ Item {
+ 
+             anchors.fill: parent
+             radius: dialogBg.radius
+-            bottomLeftRadius: dialogBg.bottomLeftRadius
+-            bottomRightRadius: dialogBg.bottomRightRadius
+             level: 4
+             opacity: 0
+         }
+diff --git a/modules/nexus/common/ListEditor.qml b/modules/nexus/common/ListEditor.qml
+index 6bda112e..6ff13ff2 100644
+--- a/modules/nexus/common/ListEditor.qml
++++ b/modules/nexus/common/ListEditor.qml
+@@ -236,8 +236,6 @@ ListView {
+ 
+                 anchors.fill: parent
+                 radius: itemBg.radius
+-                topLeftRadius: itemBg.topLeftRadius
+-                topRightRadius: itemBg.topRightRadius
+                 level: 3
+                 opacity: 0
+             }
+diff --git a/modules/nexus/common/StepperRow.qml b/modules/nexus/common/StepperRow.qml
+index 98b98cf1..bddbbc4f 100644
+--- a/modules/nexus/common/StepperRow.qml
++++ b/modules/nexus/common/StepperRow.qml
+@@ -55,12 +55,12 @@ ConnectedRect {
+         }
+ 
+         StyledSpinBox {
+-            from: root.from
+-            to: root.to
+-            stepSize: root.stepSize
+-            value: root.value
++            realFrom: root.from
++            realTo: root.to
++            realStepSize: root.stepSize
++            realValue: root.value
+             cLayer: 2
+-            onValueModified: root.moved(value)
++            onRealValueModified: newValue => root.moved(newValue)
+         }
+     }
+ }

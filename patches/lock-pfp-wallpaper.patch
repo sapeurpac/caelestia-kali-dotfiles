@@ -1,0 +1,13 @@
+diff --git a/modules/lock/center/ProfilePic.qml b/modules/lock/center/ProfilePic.qml
+index dafd7ba8..7a24ee10 100644
+--- a/modules/lock/center/ProfilePic.qml
++++ b/modules/lock/center/ProfilePic.qml
+@@ -46,7 +46,7 @@ Item {
+         id: pfp
+ 
+         anchors.fill: shape
+-        path: `${Paths.home}/.face`
++        path: Wallpapers.current
+ 
+         layer.enabled: true
+         layer.effect: Mask {

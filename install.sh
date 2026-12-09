@@ -8,7 +8,8 @@
 #   ./install.sh --deps     # installe en plus les paquets apt disponibles
 #   ./install.sh --deps --copy
 #
-# Ne touche JAMAIS à tes secrets : ce dépôt ne contient que de la config visuelle.
+# Ne touche JAMAIS à tes secrets : ce dépôt ne contient que de la config visuelle
+# et des patches du shell Caelestia (aucun mot de passe / clé).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -152,6 +153,39 @@ STUB
   ok "stub colors-kitty.conf posé (évite le warning kitty au 1er lancement)"
 fi
 
+# ----------------------------------------------------------------------------
+# 6. Patches du shell Caelestia (code source upstream)
+# ----------------------------------------------------------------------------
+# Certaines fonctionnalités (lock médaillon=wallpaper, champ mot de passe Wi-Fi
+# dans Nexus, compat Qt 6.10) vivent dans le code source de Caelestia, pas dans
+# ~/.config. On les réapplique ici si le clone est présent. À REFAIRE après
+# chaque mise à jour de Caelestia (voir patches/README.md).
+PATCH_DIR="$REPO/patches"
+SHELL_SRC="$HOME/.config/quickshell/caelestia-src"
+# le dossier peut être exposé via le symlink ~/.config/quickshell/caelestia
+[ -d "$SHELL_SRC" ] || SHELL_SRC="$(readlink -f "$HOME/.config/quickshell/caelestia" 2>/dev/null || true)"
+
+if [ -n "${SHELL_SRC:-}" ] && [ -d "$SHELL_SRC/.git" ]; then
+  say "Application des patches du shell Caelestia dans $SHELL_SRC…"
+  for patch in qt610-compat nexus-wifi-password lock-pfp-wallpaper; do
+    pf="$PATCH_DIR/$patch.patch"
+    [ -f "$pf" ] || { warn "$patch.patch introuvable"; continue; }
+    if git -C "$SHELL_SRC" apply --reverse --check "$pf" >/dev/null 2>&1; then
+      ok "$patch (déjà appliqué)"
+    elif git -C "$SHELL_SRC" apply --check "$pf" >/dev/null 2>&1; then
+      git -C "$SHELL_SRC" apply "$pf" && ok "$patch appliqué"
+    elif git -C "$SHELL_SRC" apply --3way "$pf" >/dev/null 2>&1; then
+      ok "$patch appliqué (fusion --3way)"
+    else
+      warn "$patch n'a pas pu être appliqué (upstream a divergé → voir patches/README.md)"
+    fi
+  done
+  say "Pense à relancer le shell Caelestia pour charger les patches."
+else
+  warn "Shell Caelestia non trouvé ($HOME/.config/quickshell/caelestia-src)."
+  warn "Installe Caelestia (voir ci-dessous) puis relance ./install.sh pour appliquer les patches."
+fi
+
 cat <<EOF
 
 $(ok "Dotfiles posés.")
@@ -160,6 +194,7 @@ Sauvegarde de ton ancienne config : $BACKUP
 
 ÉTAPES MANUELLES RESTANTES (pas dans les dépôts apt de Kali) :
   • Caelestia shell + CLI  → https://github.com/caelestia-dots/shell
+      (puis relance ./install.sh pour appliquer les patches/ du shell)
   • Quickshell (requis par Caelestia)
   • (option) Hyprglass      → effet « verre » ; activé seulement si
                               ~/.config/caelestia/hyprglass.enable existe

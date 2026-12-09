@@ -30,6 +30,9 @@
     "persistent": false,
     "showOnHover": true
   },
+  "lock": {
+    "useWallpaper": true
+  },
   "services": {
     "weatherUnits": "Celsius",
     "clockFormat": "TwentyFourHour"
@@ -49,13 +52,15 @@
           "timeout": 21610,
           "idleAction": "dpms off",
           "returnAction": "dpms on"
-        },
-        {
-          "timeout": 21620,
-          "idleAction": [
-            "suspendThenHibernate"
-          ]
         }
+      ]
+    }
+  },
+  "session": {
+    "commands": {
+      "hibernate": [
+        "systemctl",
+        "hibernate"
       ]
     }
   }

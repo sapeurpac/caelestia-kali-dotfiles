@@ -42,6 +42,7 @@ sans copie de secours).
 | Infos système      | `config/fastfetch/config.jsonc`                      |
 | Thèmes GTK         | `config/gtk-3.0/`, `config/gtk-4.0/` (Arc-Dark + candy-icons) |
 | Thèmes Qt          | `config/qt6ct/`, `config/Kvantum/` (KvArcDark)       |
+| Patches shell      | `patches/` (lock=wallpaper, mot de passe Wi-Fi Nexus, compat Qt 6.10) |
 
 **Pas inclus** (volontaire) :
 - 🔒 aucun secret (clés, tokens, historique) — dépôt purement cosmétique ;
@@ -64,6 +65,22 @@ sans copie de secours).
 - **Animations** : courbes bézier `easeOutQuint`/`easeInOutCubic`… dans
   `config/caelestia/hypr-user.lua` (fenêtres, calques, workspaces, zoom).
 - **Polices** : Google Sans Flex (UI), Maple Mono NF (mono), JetBrains Mono NF (lanceur).
+- **Écran de verrouillage** : fond = **wallpaper courant** flouté, et le médaillon
+  central affiche le **même fond en net** (patch `lock-pfp-wallpaper`).
+
+---
+
+## 🩹 Patches du shell Caelestia
+
+Quelques fonctionnalités vivent dans le **code source** de Caelestia
+(`~/.config/quickshell/caelestia-src`), pas dans `~/.config`. `install.sh` les
+applique automatiquement si le clone est présent — **à refaire après chaque
+mise à jour** de Caelestia. Détails et application manuelle :
+[`patches/README.md`](patches/README.md).
+
+- `lock-pfp-wallpaper` — écran de verrouillage : médaillon = fond d'écran en net.
+- `nexus-wifi-password` — champ **mot de passe Wi-Fi** dans le panneau réseau Nexus.
+- `qt610-compat` — corrections de compatibilité **Qt 6.10**.
 
 ---
 
@@ -104,6 +121,7 @@ sans copie de secours).
 
 1. **Quickshell** puis **Caelestia shell + CLI** — https://github.com/caelestia-dots/shell
    (le cœur de la barre, des panneaux et du moteur de thème Material You).
+   Une fois cloné, **relance `./install.sh`** pour appliquer les `patches/` du shell.
 2. **Hyprglass** (effet verre, optionnel) — compilé pour ta version d'Hyprland, placé
    dans `~/.local/share/hyprglass/hyprglass.so`, puis :
    ```bash
